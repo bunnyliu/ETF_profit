@@ -9,6 +9,7 @@ const tone = n => n > 0 ? 'positive' : n < 0 ? 'negative' : '';
 const html = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = value => new Date(value).toLocaleString('sv-SE', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replaceAll('-', '.');
 let holdings = [], market = null, items = [], busy = false, fatalStorage = false;
+let refreshAfterCurrent = false;
 
 function notice(selector, text) { const box = $(selector); box.textContent = text; box.className = text ? 'notice' : ''; }
 function message(text) { notice('#message', text); }
@@ -65,7 +66,12 @@ async function refresh() {
   } catch (error) {
     render();
     notice('#market-notice', `${error.message} ${market ? '마지막 조회 가격을 유지합니다. 위의 조회 시각을 확인해 주세요.' : '인터넷 연결을 확인한 뒤 다시 시도해 주세요.'}`);
-  } finally { busy = false; $('#refresh').disabled = false; $('#refresh').textContent = '↻ 시세 조회'; }
+  } finally {
+    busy = false; $('#refresh').disabled = false; $('#refresh').textContent = '↻ 시세 조회';
+    const queued = refreshAfterCurrent;
+    refreshAfterCurrent = false;
+    if (queued && !document.hidden && navigator.onLine) refresh();
+  }
 }
 
 function openEditor(item) {
@@ -115,7 +121,28 @@ $('#csv-file').addEventListener('change', async event => {
 $('#close').onclick = () => $('#editor').close();
 $('#add').onclick = () => openEditor();
 $('#refresh').onclick = refresh;
-window.addEventListener('online', render);
+function refreshWhenVisible() {
+  render();
+  if (document.hidden || !navigator.onLine) return;
+  // A suspended request may still be pending when iOS restores the app.
+  if (busy) refreshAfterCurrent = true;
+  else refresh();
+}
+let wasHidden = document.hidden;
+function resumeApp() {
+  if (document.hidden || !wasHidden) return;
+  wasHidden = false;
+  refreshWhenVisible();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) wasHidden = true;
+  else resumeApp();
+});
+window.addEventListener('pagehide', () => { wasHidden = true; });
+window.addEventListener('pageshow', event => {
+  if (event.persisted) resumeApp();
+});
+window.addEventListener('online', refreshWhenVisible);
 window.addEventListener('offline', render);
 window.addEventListener('storage', event => {
   if (event.key !== STORAGE_KEY) return;
@@ -144,4 +171,4 @@ if ('serviceWorker' in navigator) {
   }).catch(() => {});
 }
 render();
-if (navigator.onLine) refresh();
+if (navigator.onLine && !document.hidden) refresh();

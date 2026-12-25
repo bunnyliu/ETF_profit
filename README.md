@@ -1,6 +1,6 @@
 # 나의 ETF — GitHub Pages 아이폰 웹앱
 
-**별도 서버나 Render·Cloudflare 가입 없이 GitHub Pages에서 사용하는 ETF 포트폴리오입니다.** 화면을 열거나 **시세 조회** 버튼을 누를 때 네이버 금융에서 ETF 가격을 가져와 수익을 계산합니다. 주기적 작업이나 GitHub Actions 시세 수집은 사용하지 않습니다.
+**별도 서버나 Render·Cloudflare 가입 없이 GitHub Pages에서 사용하는 ETF 포트폴리오입니다.** 화면을 처음 열거나 홈 화면 앱으로 돌아올 때, 인터넷이 다시 연결될 때, 또는 **시세 조회** 버튼을 누를 때 네이버 금융에서 ETF 가격을 가져와 수익을 계산합니다. 주기적 작업이나 GitHub Actions 시세 수집은 사용하지 않습니다.
 
 ## 처음 한 번: GitHub Pages 켜기
 

@@ -62,7 +62,6 @@ async function refresh() {
     market = await fetchMarket();
     try { localStorage.setItem(MARKET_KEY, JSON.stringify(market)); } catch (_) { /* Online prices still work without cache. */ }
     render();
-    notice('#market-notice', '시세를 가져왔습니다. 표시 가격은 제공처 기준이며 실시간 체결가와 차이가 날 수 있습니다.');
   } catch (error) {
     render();
     notice('#market-notice', `${error.message} ${market ? '마지막 조회 가격을 유지합니다. 위의 조회 시각을 확인해 주세요.' : '인터넷 연결을 확인한 뒤 다시 시도해 주세요.'}`);

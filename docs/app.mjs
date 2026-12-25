@@ -7,7 +7,7 @@ const money = n => n == null ? '—' : `${Math.round(n).toLocaleString('ko-KR')}
 const percent = n => n == null ? '—' : `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
 const tone = n => n > 0 ? 'positive' : n < 0 ? 'negative' : '';
 const html = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const date = value => new Date(value).toLocaleString('ko-KR', {timeZone:'Asia/Seoul'});
+const date = value => new Date(value).toLocaleString('sv-SE', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replaceAll('-', '.');
 let holdings = [], market = null, items = [], busy = false, fatalStorage = false;
 
 function notice(selector, text) { const box = $(selector); box.textContent = text; box.className = text ? 'notice' : ''; }
@@ -40,7 +40,7 @@ function render() {
   $('#profit').textContent = money(s.profit); $('#profit').className = tone(s.profit);
   $('#return-rate').textContent = `수익률 ${percent(s.return_rate)}`; $('#return-rate').className = tone(s.return_rate);
   $('#count').textContent = items.length;
-  $('#updated').textContent = market ? `마지막 시세 조회 ${date(market.collected_at)} (한국시간)` : '아직 시세를 조회하지 않았습니다.';
+  $('#updated').textContent = market ? date(market.collected_at) : '아직 조회하지 않음';
   const stale = market && Date.now() - Date.parse(market.collected_at) > 3600_000;
   notice('#market-notice', !navigator.onLine ? '오프라인입니다. 마지막 조회 가격으로 계산하며 최신 시세가 아닙니다.' : stale ? '마지막 조회 후 1시간이 지났습니다. 시세 조회 버튼을 눌러 가격을 확인하세요.' : '');
   message(s.complete ? '' : '시세가 없는 종목이 있습니다. 전체 평가금액과 손익은 계산하지 않았습니다.');

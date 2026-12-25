@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=6">
+  <link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body>
 <div class="app-shell">
@@ -21,14 +21,13 @@
     <span class="hint">이 기기에 저장됨</span>
   </header>
   <main>
-    <div class="heading"><div><p class="eyebrow">MY PORTFOLIO</p><h1>나의 투자를 살펴보세요.</h1></div><button id="refresh" class="secondary">↻ 시세 조회</button></div>
-    <p class="muted" id="updated">등록한 종목을 불러오고 있습니다.</p>
-    <div id="message" role="status" aria-live="polite"></div><div id="market-notice" role="status" aria-live="polite"></div><div id="storage-notice" role="alert"></div>
     <section class="overview" aria-label="포트폴리오 합계">
       <div class="balance"><p>총 평가금액</p><h2 id="valuation">—</h2><p id="return-rate">—</p></div>
       <div class="balance-detail"><div><span>투자금액</span><strong id="invested">—</strong></div><div><span>평가손익</span><strong id="profit">—</strong></div></div>
     </section>
     <p class="hint">화면을 열거나 시세 조회 버튼을 누를 때 가격을 가져옵니다. 제공처 가격은 실제 체결가와 차이가 날 수 있습니다. 수수료·세금·분배금 제외.</p>
+    <div class="quote-actions"><button id="refresh" class="secondary">↻ 시세 조회</button><div class="quote-updated"><span>마지막 조회 · 한국시간</span><time id="updated">조회 전</time></div></div>
+    <div id="message" role="status" aria-live="polite"></div><div id="market-notice" role="status" aria-live="polite"></div><div id="storage-notice" role="alert"></div>
     <div class="section-heading"><h2>보유 ETF <span id="count" class="badge">0</span></h2><button id="add" class="secondary">＋ 종목 추가</button></div>
     <section id="holdings" aria-live="polite"><div class="empty">포트폴리오를 불러오는 중입니다.</div></section>
     <section class="panel backup"><div><h2>내 투자 기록 보관하기</h2><p class="muted">PC의 my_portfolio.csv를 가져오거나 현재 기록을 백업하세요.</p><p class="hint">같은 종목코드는 덮어쓰고, 나머지 종목은 유지합니다. 투자 내역은 이 브라우저에만 저장됩니다. 기기 변경·브라우저 데이터 삭제 전에 백업해 주세요.</p></div><div class="backup-actions"><button class="button secondary" id="export">CSV 백업</button><label class="button secondary" for="csv-file">CSV 가져오기</label><input type="file" id="csv-file" accept=".csv,text/csv" hidden></div></section>
@@ -46,7 +45,7 @@
     <p id="form-error" role="alert" class="negative"></p><button id="save" type="submit">저장하기</button>
   </form>
 </dialog>
-<script src="./app.mjs?v=5" type="module"></script>
+<script src="./app.mjs?v=7" type="module"></script>
 
 </body>
 </html>

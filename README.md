@@ -4,7 +4,7 @@
 
 ## GitHub Pages 배포
 
-GitHub Pages의 **Settings → Pages → Source**는 **GitHub Actions**를 사용합니다. `main`의 사이트 파일 변경이나 수동 실행으로 배포하며, 15분 간격 예약 실행은 공개 시장 지수만 수집합니다. 예약 실행은 GitHub 사정에 따라 지연될 수 있으므로 실시간 시세가 아닙니다.
+GitHub Pages의 기존 **main /docs** 설정을 유지합니다. 기본 Pages 빌드가 끝나면 지수 수집 워크플로가 최신 수집본을 포함한 최종 산출물을 배포합니다. 수동 실행 및 15분 간격 예약 실행도 지원하며, 예약 실행은 공개 시장 지수만 수집합니다. 예약 실행은 GitHub 사정에 따라 지연될 수 있으므로 실시간 시세가 아닙니다.
 
 배포 주소: **https://bunnyliu.github.io/ETF_profit/**
 

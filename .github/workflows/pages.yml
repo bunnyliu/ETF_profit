@@ -1,11 +1,9 @@
 name: Publish Pages and market indices
 on:
-  push:
+  workflow_run:
+    workflows: ['pages-build-deployment']
+    types: [completed]
     branches: [main]
-    paths:
-      - 'docs/**'
-      - 'scripts/update-indices.mjs'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
   schedule:
     - cron: '7,22,37,52 * * * *'
@@ -14,10 +12,11 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: market-index-pages
   cancel-in-progress: false
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

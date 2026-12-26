@@ -1,6 +1,7 @@
 import {STORAGE_KEY, MARKET_KEY, validateHoldings, validateHolding, validateMarket,
   mergeHoldings, analyze, parseCSV, toCSV} from './portfolio.mjs';
 import {fetchMarket} from './market.mjs';
+import {INDICES_KEY, INDICES, validateIndices, fetchIndices} from './indices.mjs';
 
 const $ = selector => document.querySelector(selector);
 const money = n => n == null ? '—' : `${Math.round(n).toLocaleString('ko-KR')}원`;
@@ -10,6 +11,7 @@ const html = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'
 const date = value => new Date(value).toLocaleString('sv-SE', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replaceAll('-', '.');
 let holdings = [], market = null, items = [], busy = false, fatalStorage = false;
 let refreshAfterCurrent = false;
+let indexPrices = [], failedIndices = [], indicesBusy = false;
 
 function notice(selector, text) { const box = $(selector); box.textContent = text; box.className = text ? 'notice' : ''; }
 function message(text) { notice('#message', text); }
@@ -25,6 +27,46 @@ try {
   if (saved) market = validateMarket(JSON.parse(saved));
 } catch (_) { /* Invalid public cache must not prevent loading private records. */ }
 
+try {
+  const saved = localStorage.getItem(INDICES_KEY);
+  if (saved) indexPrices = validateIndices(JSON.parse(saved)).items;
+} catch (_) { /* Public index cache is separate from private portfolio records. */ }
+
+function renderIndices() {
+  for (const index of INDICES) {
+    const card = document.querySelector(`[data-index="${index.id}"]`);
+    const quote = indexPrices.find(item => item.id === index.id);
+    card.querySelector('.index-value').textContent = quote ? quote.value.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) : '—';
+    const change = card.querySelector('.index-change');
+    change.textContent = percent(quote?.change_rate);
+    change.className = `index-change ${tone(quote?.change_rate)}`;
+    card.title = quote ? `${index.name} · ${quote.source_time ? `제공처 기준 ${date(quote.source_time)} · ` : ''}조회 ${date(quote.fetched_at)} (한국시간)` : `${index.name} · 아직 조회하지 못했습니다.`;
+  }
+  const details = failedIndices.map(id => {
+    const index = INDICES.find(item => item.id === id);
+    const quote = indexPrices.find(item => item.id === id);
+    return quote ? `${index.name}: ${date(quote.fetched_at)} 조회값 유지` : `${index.name}: 조회 불가`;
+  });
+  const text = !navigator.onLine ? '오프라인: 지수는 마지막 조회값입니다.' : details.join(' / ');
+  $('#indices-notice').textContent = text;
+  $('#indices-notice').hidden = !text;
+}
+async function refreshIndices() {
+  if (indicesBusy) return;
+  indicesBusy = true;
+  try {
+    const results = await fetchIndices();
+    failedIndices = results.filter(result => !result.item).map(result => result.id);
+    for (const result of results) {
+      if (!result.item) continue;
+      indexPrices = [...indexPrices.filter(item => item.id !== result.id), result.item];
+    }
+    try { localStorage.setItem(INDICES_KEY, JSON.stringify(validateIndices({version:1, items:indexPrices}))); }
+    catch (_) { /* Fresh public data can still be displayed without a cache. */ }
+  } catch (_) { failedIndices = INDICES.map(index => index.id); }
+  finally { indicesBusy = false; renderIndices(); }
+}
+
 function persist(next) {
   if (fatalStorage) throw Error('기존 저장 기록을 읽을 수 없어 변경하지 않았습니다. 먼저 원본을 백업해 주세요.');
   const valid = validateHoldings(next);
@@ -35,6 +77,7 @@ function persist(next) {
 }
 
 function render() {
+  renderIndices();
   const result = analyze(holdings, market); items = result.items;
   const s = result.summary;
   $('#valuation').textContent = money(s.valuation); $('#invested').textContent = money(s.invested);
@@ -59,6 +102,7 @@ function render() {
 async function refresh() {
   if (busy) return;
   busy = true; $('#refresh').disabled = true; $('#refresh').textContent = '조회 중…';
+  const indicesTask = refreshIndices();
   try {
     market = await fetchMarket();
     try { localStorage.setItem(MARKET_KEY, JSON.stringify(market)); } catch (_) { /* Online prices still work without cache. */ }
@@ -67,6 +111,7 @@ async function refresh() {
     render();
     notice('#market-notice', `${error.message} ${market ? '마지막 조회 가격을 유지합니다. 위의 조회 시각을 확인해 주세요.' : '인터넷 연결을 확인한 뒤 다시 시도해 주세요.'}`);
   } finally {
+    await indicesTask;
     busy = false; $('#refresh').disabled = false; $('#refresh').textContent = '↻ 시세 조회';
     const queued = refreshAfterCurrent;
     refreshAfterCurrent = false;

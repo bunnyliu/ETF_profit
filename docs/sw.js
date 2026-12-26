@@ -13,6 +13,6 @@ self.addEventListener('fetch', event => {
   } else if (URLS.includes(url.href)) {
     event.respondWith(fetch(event.request, {cache:'no-cache'}).catch(() => caches.match(event.request)));
   }
-  // Market requests bypass the worker cache. Last successful data is stored with
+  // Quote requests and indices.json bypass the worker cache. Last successful data is stored with
   // its original collection timestamp by the page, and shown as old when offline.
 });

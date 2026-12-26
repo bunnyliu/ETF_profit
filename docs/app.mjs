@@ -47,7 +47,7 @@ function renderIndices() {
     const quote = indexPrices.find(item => item.id === id);
     return quote ? `${index.name}: ${date(quote.fetched_at)} 조회값 유지` : `${index.name}: 조회 불가`;
   });
-  const text = !navigator.onLine ? '오프라인: 지수는 마지막 조회값입니다.' : details.join(' / ');
+  const text = !navigator.onLine ? '오프라인: 지수는 마지막 조회값입니다.' : details.length ? details.join(' / ') : '지수: 15분 간격 수집값 · 실시간 시세 아님';
   $('#indices-notice').textContent = text;
   $('#indices-notice').hidden = !text;
 }
@@ -56,9 +56,11 @@ async function refreshIndices() {
   indicesBusy = true;
   try {
     const results = await fetchIndices();
-    failedIndices = results.filter(result => !result.item).map(result => result.id);
+    failedIndices = results.filter(result => !result.item || result.stale).map(result => result.id);
     for (const result of results) {
       if (!result.item) continue;
+      const previous = indexPrices.find(item => item.id === result.id);
+      if (previous && Date.parse(previous.fetched_at) > Date.parse(result.item.fetched_at)) continue;
       indexPrices = [...indexPrices.filter(item => item.id !== result.id), result.item];
     }
     try { localStorage.setItem(INDICES_KEY, JSON.stringify(validateIndices({version:1, items:indexPrices}))); }

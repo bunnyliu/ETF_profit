@@ -39,14 +39,18 @@ export function validateIndices(snapshot) {
   return snapshot;
 }
 export async function fetchIndices(fetchImpl = fetch, timeoutMs = 10000) {
-  return Promise.all(INDICES.map(async index => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetchImpl(index.url, {signal:controller.signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'});
-      if (!response.ok) throw Error('지수 조회 실패');
-      return {id:index.id, item:normalizeIndex(index.id, await response.json())};
-    } catch (_) { return {id:index.id, item:null}; }
-    finally { clearTimeout(timer); }
-  }));
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    // Read the Pages snapshot: provider APIs reject cross-origin browser reads.
+    const url = new URL('./indices.json', import.meta.url);
+    url.searchParams.set('_', Date.now());
+    const response = await fetchImpl(url.href, {signal:controller.signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'});
+    if (!response.ok) throw Error('지수 조회 실패');
+    const snapshot = validateIndices(await response.json());
+    const delayed = !Number.isFinite(Date.parse(snapshot.collected_at)) || Date.now() - Date.parse(snapshot.collected_at) > 2 * 3600_000;
+    const failed = new Set(Array.isArray(snapshot.failed) ? snapshot.failed : []);
+    return INDICES.map(index => ({id:index.id, item:snapshot.items.find(item => item.id === index.id) || null, stale:delayed || failed.has(index.id)}));
+  } catch (_) { return INDICES.map(index => ({id:index.id, item:null})); }
+  finally { clearTimeout(timer); }
 }

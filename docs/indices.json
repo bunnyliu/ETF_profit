@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "collected_at": "2026-12-26T03:52:36.690Z",
+  "failed": [],
+  "items": [
+    {
+      "id": "KOSPI",
+      "value": 5246.43,
+      "change_rate": 0.44,
+      "fetched_at": "2026-12-26T03:52:36.690Z",
+      "source_time": "2026-12-24T20:15:00+09:00"
+    },
+    {
+      "id": "KOSDAQ",
+      "value": 737.23,
+      "change_rate": -0.45,
+      "fetched_at": "2026-12-26T03:52:36.690Z",
+      "source_time": "2026-12-24T20:15:00+09:00"
+    },
+    {
+      "id": "SP500",
+      "value": 7430.93,
+      "change_rate": 0.71,
+      "fetched_at": "2026-12-26T03:52:36.690Z",
+      "source_time": "2026-12-24T13:41:06-05:00"
+    }
+  ]
+}

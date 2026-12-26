@@ -23,22 +23,29 @@ test('cache accepts partial snapshots but rejects duplicate, malformed and forei
   assert.deepEqual(validateIndices({version:1,items:[]}),{version:1,items:[]});
   for (const bad of [{version:2,items:[item]},{version:1,items:[item,item]},{version:1,items:[{...item,id:'UNKNOWN'}]},{version:1,items:[{...item,value:null}]},{version:1,items:[{...item,fetched_at:'bad'}]},{version:1,items:[{...item,source_time:'bad'}]}]) assert.throws(()=>validateIndices(bad));
 });
-test('one failed public request does not discard successful indices or send private data', async () => {
+test('Pages snapshot preserves partial failures and contains no private request data', async () => {
+  const now=new Date().toISOString();
+  const snapshot={version:1,collected_at:now,failed:['KOSDAQ'],items:INDICES.map(index=>normalizeIndex(index.id,response,now))};
   const requests=[];
   const results=await fetchIndices(async (url,options)=>{
     requests.push({url,options});
-    if (url===INDICES[1].url) throw Error('network unavailable');
-    return {ok:true,json:async()=>response};
+    return {ok:true,json:async()=>snapshot};
   });
-  assert.deepEqual(results.map(result=>[result.id,Boolean(result.item)]),[['KOSPI',true],['KOSDAQ',false],['SP500',true]]);
-  assert.equal(requests.length,3);
-  for (const {url,options} of requests) {
-    assert.ok(INDICES.some(item=>item.url===url));
-    assert.equal(options.credentials,'omit');
-    assert.equal(options.referrerPolicy,'no-referrer');
-    assert.equal(options.cache,'no-store');
-    assert.equal(options.body,undefined);
-  }
+  assert.deepEqual(results.map(result=>[result.id,Boolean(result.item),result.stale]),[['KOSPI',true,false],['KOSDAQ',true,true],['SP500',true,false]]);
+  assert.equal(requests.length,1);
+  const {url,options}=requests[0];
+  assert.equal(new URL(url).pathname.endsWith('/indices.json'),true);
+  assert.equal(options.credentials,'omit');
+  assert.equal(options.referrerPolicy,'no-referrer');
+  assert.equal(options.cache,'no-store');
+  assert.equal(options.body,undefined);
+});
+test('delayed snapshots are marked as old rather than freshly timestamped', async () => {
+  const snapshot={version:1,collected_at:timestamp,failed:[],items:[normalizeIndex('KOSPI',response,timestamp)]};
+  const results=await fetchIndices(async()=>({ok:true,json:async()=>snapshot}));
+  assert.equal(results[0].item.fetched_at,timestamp);
+  assert.equal(results[0].item.source_time,timestamp);
+  assert.ok(results.every(result=>result.stale));
 });
 test('HTTP and malformed-data failures leave no fabricated quote', async () => {
   const http=await fetchIndices(async()=>({ok:false}));
